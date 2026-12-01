@@ -1,4 +1,4 @@
-﻿import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { getActiveTenantContext } from '@/lib/auth';
 import { encryptSecret, maskSecret } from '@/lib/crypto';
