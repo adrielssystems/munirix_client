@@ -56,6 +56,7 @@ export default function SettingsClient() {
   const [data, setData] = useState(null);
 
   const [aiForm, setAiForm] = useState(null);
+  const [ownerPhone, setOwnerPhone] = useState('');
   const [providerKeyInputs, setProviderKeyInputs] = useState({
     gemini: '',
     deepseek: '',
@@ -115,6 +116,7 @@ export default function SettingsClient() {
         new_evolution_api_key: '',
       });
       setGoogleProducts(json.googleIntegration?.enabled_products || ['calendar']);
+      setOwnerPhone(json.tenant?.branding?.owner_phone || '');
       setGoogleOAuthForm({
         custom_client_id: json.googleIntegration?.custom_client_id || '',
         new_custom_client_secret: '',
@@ -606,6 +608,22 @@ export default function SettingsClient() {
 
               <div>
                 <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
+                  Tu Número de WhatsApp Personal (para reconocerte como dueño de la agenda)
+                </label>
+                <input
+                  className="hc-input"
+                  type="tel"
+                  placeholder="Ej: 584121234567 (código de país + número, sin + ni espacios)"
+                  value={ownerPhone}
+                  onChange={(e) => setOwnerPhone(e.target.value)}
+                />
+                <p style={{ fontSize: '0.73rem', color: 'var(--text-muted)', marginTop: '0.3rem' }}>
+                  Cuando escribas desde este número a tu WhatsApp conectado, el agente sabrá que eres tú ({data?.tenant?.name}) y te dará acceso completo a tu agenda. Cualquier otro número será atendido como contacto externo.
+                </p>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
                   Instrucciones del Agente (¿Cómo debe responder y qué rol cumple?)
                 </label>
                 <textarea
@@ -635,6 +653,11 @@ export default function SettingsClient() {
                 onClick={() =>
                   saveSection(
                     {
+                      tenant: {
+                        branding: {
+                          owner_phone: ownerPhone.replace(/[^\d]/g, ''),
+                        },
+                      },
                       aiConfig: {
                         ...aiForm,
                         provider_keys_input: providerKeyInputs,

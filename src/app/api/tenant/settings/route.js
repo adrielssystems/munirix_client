@@ -157,7 +157,7 @@ export async function PATCH(req) {
         `UPDATE tenants
          SET name = COALESCE($1, name),
              timezone = COALESCE($2, timezone),
-             branding = COALESCE($3::jsonb, branding),
+             branding = COALESCE(branding, '{}'::jsonb) || COALESCE($3::jsonb, '{}'::jsonb),
              updated_at = NOW()
          WHERE id = $4`,
         [
