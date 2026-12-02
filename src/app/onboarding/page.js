@@ -24,6 +24,7 @@ export default async function OnboardingPage({ searchParams }) {
 
   return (
     <OnboardingClient
+      tenantId={ctx.tenantId}
       initialWorkspaceName={ctx.tenant.name}
       userName={ctx.user.name || ''}
       userEmail={ctx.user.email || ''}

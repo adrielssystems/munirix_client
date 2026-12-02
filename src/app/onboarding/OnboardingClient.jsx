@@ -79,6 +79,7 @@ const COMMON_TIMEZONES = [
 ];
 
 export default function OnboardingClient({
+  tenantId,
   initialWorkspaceName,
   userName,
   userEmail,
@@ -86,6 +87,7 @@ export default function OnboardingClient({
 }) {
   const router = useRouter();
   const { update } = useSession();
+  const draftStorageKey = `munirix_onboarding_draft_${tenantId || userEmail || 'default'}`;
 
   const [mode, setMode] = useState('ai'); // 'ai' | 'manual'
   const [selectedUseCase, setSelectedUseCase] = useState('general');
@@ -93,6 +95,7 @@ export default function OnboardingClient({
   const [timezone, setTimezone] = useState('America/Caracas');
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [draftLoaded, setDraftLoaded] = useState(false);
 
   // Pasarela guiada por IA
   const [chatMessages, setChatMessages] = useState([
@@ -112,13 +115,67 @@ export default function OnboardingClient({
   }, [chatMessages, aiThinking]);
 
   useEffect(() => {
+    let detectedTz = 'America/Caracas';
     try {
       const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      if (detected) setTimezone(detected);
+      if (detected) detectedTz = detected;
     } catch {
       // keep default
     }
-  }, []);
+
+    try {
+      const raw = localStorage.getItem(draftStorageKey);
+      if (raw) {
+        const draft = JSON.parse(raw);
+        if (draft.mode === 'ai' || draft.mode === 'manual') setMode(draft.mode);
+        if (draft.selectedUseCase) setSelectedUseCase(draft.selectedUseCase);
+        if (draft.workspaceName) setWorkspaceName(draft.workspaceName);
+        if (draft.timezone) {
+          setTimezone(draft.timezone);
+        } else {
+          setTimezone(detectedTz);
+        }
+        if (Array.isArray(draft.chatMessages) && draft.chatMessages.length > 0) {
+          setChatMessages(draft.chatMessages);
+        }
+        if (draft.generatedConfig) setGeneratedConfig(draft.generatedConfig);
+      } else {
+        setTimezone(detectedTz);
+      }
+    } catch {
+      setTimezone(detectedTz);
+    } finally {
+      setDraftLoaded(true);
+    }
+  }, [draftStorageKey]);
+
+  useEffect(() => {
+    if (!draftLoaded) return;
+    try {
+      localStorage.setItem(
+        draftStorageKey,
+        JSON.stringify({
+          mode,
+          selectedUseCase,
+          workspaceName,
+          timezone,
+          chatMessages,
+          generatedConfig,
+          updatedAt: Date.now(),
+        })
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [draftLoaded, draftStorageKey, mode, selectedUseCase, workspaceName, timezone, chatMessages, generatedConfig]);
+
+  const clearDraft = () => {
+    try {
+      localStorage.removeItem(draftStorageKey);
+    } catch {
+      // ignore
+    }
+  };
 
   const currentUseCase = USE_CASES.find((u) => u.id === selectedUseCase) || USE_CASES[0];
 
@@ -153,6 +210,7 @@ export default function OnboardingClient({
         enabledModules: data.tenant?.enabled_modules,
         onboardingCompleted: true,
       });
+      clearDraft();
 
       router.push('/dashboard');
       router.refresh();
@@ -171,6 +229,7 @@ export default function OnboardingClient({
         body: JSON.stringify({ skip: true }),
       });
       await update({ onboardingCompleted: true });
+      clearDraft();
       router.push('/dashboard');
       router.refresh();
     } catch {
@@ -248,6 +307,7 @@ export default function OnboardingClient({
         enabledModules: data.tenant?.enabled_modules,
         onboardingCompleted: true,
       });
+      clearDraft();
 
       router.push('/dashboard/settings?tab=whatsapp');
       router.refresh();
